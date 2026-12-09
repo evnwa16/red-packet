@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>🧧 A red packet for you</title>
+<meta name="theme-color" content="#7a0d12">
+<style>
+  :root {
+    --red: #d7262e;
+    --red-dark: #a3141b;
+    --red-deep: #6e0a10;
+    --gold: #f5c451;
+    --gold-light: #ffe7a3;
+    --gold-dark: #c8901e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: radial-gradient(ellipse at top, #9d1a20 0%, #5a070c 60%, #3a0408 100%);
+    color: var(--gold-light);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 100dvh; overflow-x: hidden; padding: 24px;
+    justify-content: safe center;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .pattern {
+    position: fixed; inset: 0; pointer-events: none; opacity: .07;
+    background-image: radial-gradient(circle at 20px 20px, var(--gold) 2px, transparent 3px);
+    background-size: 40px 40px;
+  }
+  header { text-align: center; margin-bottom: 28px; position: relative; z-index: 1; }
+  header { transition: margin-bottom .6s cubic-bezier(.5,0,.3,1); }
+  main:has(.stage.open) header { margin-bottom: 200px; }
+  header .from { font-size: 15px; opacity: .8; letter-spacing: .04em; }
+  header h1 { font-size: 26px; font-weight: 700; margin-top: 6px; color: var(--gold); }
+
+  /* ---------- envelope ---------- */
+  .stage { position: relative; width: 260px; height: 360px; perspective: 900px; z-index: 1; }
+  .packet {
+    position: absolute; inset: 0; border-radius: 18px;
+    background: linear-gradient(160deg, var(--red) 0%, var(--red-dark) 100%);
+    box-shadow: 0 24px 60px rgba(0,0,0,.45), inset 0 0 0 2px rgba(245,196,81,.25);
+    cursor: pointer; overflow: visible; transition: transform .25s ease;
+    animation: bob 2.6s ease-in-out infinite;
+    border: none; color: inherit; font: inherit;
+  }
+  .packet:focus-visible { outline: 3px solid var(--gold); outline-offset: 6px; }
+  .packet:active { transform: scale(.97); }
+  @keyframes bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-8px) } }
+  .flap {
+    position: absolute; left: 0; right: 0; top: 0; height: 46%;
+    background: linear-gradient(180deg, #e3343c, var(--red));
+    border-radius: 18px 18px 50% 50% / 18px 18px 38% 38%;
+    box-shadow: 0 6px 12px rgba(0,0,0,.25);
+    transform-origin: top center; transition: transform .6s cubic-bezier(.5,0,.3,1);
+    z-index: 2;
+  }
+  .seal {
+    position: absolute; left: 50%; top: 46%; width: 84px; height: 84px; margin: -42px 0 0 -42px;
+    border-radius: 50%; z-index: 3; pointer-events: none;
+    background: radial-gradient(circle at 35% 30%, var(--gold-light), var(--gold) 45%, var(--gold-dark));
+    box-shadow: 0 6px 16px rgba(0,0,0,.35), inset 0 -3px 6px rgba(0,0,0,.2);
+    display: grid; place-items: center;
+    font-size: 40px; font-weight: 800; color: var(--red-dark);
+    font-family: "Songti SC", "STSong", "SimSun", serif;
+    transition: transform .5s ease, opacity .4s ease;
+  }
+  .packet .hint {
+    position: absolute; bottom: 36px; left: 0; right: 0; text-align: center;
+    font-size: 15px; letter-spacing: .1em; color: var(--gold-light); opacity: .9;
+  }
+  .packet .fu {
+    position: absolute; bottom: 70px; left: 0; right: 0; text-align: center;
+    font-size: 44px; color: var(--gold); opacity: .35;
+    font-family: "Songti SC", "STSong", "SimSun", serif;
+  }
+  .stage.opening .packet { animation: none; }
+  .stage.opening .seal { transform: rotateY(720deg) scale(1.1); }
+  .stage.open .flap { transform: rotateX(180deg); }
+  .stage.open .seal { opacity: 0; transform: scale(.3); }
+  .stage.open .packet { animation: none; cursor: default; }
+  .stage.open .packet .hint, .stage.open .packet .fu { opacity: 0; transition: opacity .3s; }
+
+  /* ---------- card that rises out ---------- */
+  .card {
+    position: absolute; left: 10px; right: 10px; top: 30px; min-height: 300px;
+    background: #fffaf0; color: #5a0a0e; border-radius: 12px;
+    padding: 22px 20px; z-index: 1; opacity: 0;
+    transform: translateY(40px); transition: transform .6s cubic-bezier(.2,.9,.3,1.2) .35s, opacity .3s ease .35s;
+    display: flex; flex-direction: column; box-shadow: 0 10px 30px rgba(0,0,0,.3);
+    pointer-events: none;
+  }
+  .stage.open .card { opacity: 1; transform: translateY(-90px); z-index: 4; pointer-events: auto; }
+  .card h2 { font-size: 18px; text-align: center; margin-bottom: 4px; }
+  .card p.sub { font-size: 13px; text-align: center; color: #8a4a4d; margin-bottom: 14px; }
+  .card label { font-size: 12px; font-weight: 600; margin: 8px 0 4px; display: block; color: #7a2a2e; }
+  .card input {
+    width: 100%; padding: 11px 12px; font-size: 16px; border-radius: 8px;
+    border: 1.5px solid #e8c9b8; background: #fff; color: #3a0408;
+  }
+  .card input:focus { outline: none; border-color: var(--red); }
+  .card button.go {
+    margin-top: 6px; width: 100%; padding: 13px; font-size: 16px; font-weight: 700;
+    border: none; border-radius: 10px; cursor: pointer;
+    background: linear-gradient(180deg, var(--red), var(--red-dark)); color: var(--gold-light);
+  }
+  .card button.go:disabled { opacity: .6; cursor: wait; }
+  .card .err { color: #c0161e; font-size: 13px; min-height: 18px; margin-top: 6px; text-align: center; }
+
+  .amount { text-align: center; margin: auto 0; }
+  .amount .num { font-size: 54px; font-weight: 800; color: var(--red); line-height: 1; }
+  .amount .cur { font-size: 18px; font-weight: 700; color: var(--red-dark); margin-left: 4px; }
+  .amount .msg { margin-top: 14px; font-size: 16px; }
+  .amount .note { margin-top: 12px; font-size: 12px; color: #8a4a4d; }
+
+  /* ---------- already opened ---------- */
+  .gone { text-align: center; z-index: 1; position: relative; }
+  .gone .empty {
+    width: 200px; height: 270px; margin: 0 auto 24px; border-radius: 16px;
+    background: linear-gradient(160deg, #7c2a2e, #4c1014); opacity: .7;
+    display: grid; place-items: center; font-size: 64px; filter: grayscale(.4);
+    box-shadow: 0 16px 40px rgba(0,0,0,.35);
+  }
+  .gone h2 { color: var(--gold); font-size: 22px; }
+  .gone p { margin-top: 8px; opacity: .8; font-size: 15px; }
+
+  .hidden { display: none !important; }
+
+  .coin {
+    position: fixed; top: -40px; font-size: 28px; pointer-events: none; z-index: 10;
+    animation: fall linear forwards;
+  }
+  @keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .packet { animation: none; }
+    .flap, .seal, .card { transition-duration: .01s !important; transition-delay: 0s !important; }
+  }
+</style>
+</head>
+<body>
+<div class="pattern"></div>
+
+<div id="loading" style="opacity:.7">Loading…</div>
+
+<!-- Unclaimed -->
+<main id="live" class="hidden">
+  <header>
+    <div class="from" id="from"></div>
+    <h1>sent you a red packet 🧧</h1>
+  </header>
+  <div class="stage" id="stage">
+    <button class="packet" id="packet" aria-label="Open the red packet">
+      <div class="flap"></div>
+      <div class="fu">福</div>
+      <div class="hint">TAP TO OPEN</div>
+    </button>
+    <div class="seal" id="seal" aria-hidden="true">開</div>
+
+    <div class="card" id="card">
+      <!-- claim form -->
+      <form id="form" style="display:flex;flex-direction:column;height:100%" novalidate>
+        <h2>You got it first! 🎉</h2>
+        <p class="sub">Where should we send your lucky money?</p>
+        <label for="name">Your name</label>
+        <input id="name" autocomplete="name" maxlength="60" placeholder="Optional">
+        <label for="email">PayPal email</label>
+        <input id="email" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com">
+        <label for="email2">Confirm PayPal email</label>
+        <input id="email2" type="email" autocomplete="off" inputmode="email" required placeholder="type it again">
+        <div class="err" id="err" role="alert"></div>
+        <button class="go" id="go" type="submit">Claim 领取</button>
+      </form>
+      <!-- result -->
+      <div id="result" class="hidden" style="display:flex;flex-direction:column;height:100%">
+        <h2>恭喜! It's yours</h2>
+        <div class="amount">
+          <span class="num" id="amt"></span><span class="cur" id="cur"></span>
+          <div class="msg" id="msg"></div>
+          <div class="note" id="note"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- Already claimed by someone else -->
+<section id="gone" class="gone hidden">
+  <div class="empty">🧧</div>
+  <h2>This red packet has already been opened</h2>
+  <p>Someone got to it first. Better luck next time!</p>
+</section>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const show = (el) => el.classList.remove('hidden');
+  const hide = (el) => el.classList.add('hidden');
+
+  function noteFor(status) {
+    if (status === 'sent') return 'Sent to your PayPal. Check your email!';
+    if (status === 'failed') return "Claimed! The transfer hit a snag; the sender has been notified and will sort it out.";
+    if (status === 'sending') return 'Sending to your PayPal…';
+    return 'Claimed! The sender will send it to your PayPal shortly.';
+  }
+
+  function showResult(s, animate) {
+    hide($('loading')); hide($('gone')); show($('live'));
+    $('from').textContent = s.from;
+    hide($('form')); show($('result'));
+    $('amt').textContent = s.amount;
+    $('cur').textContent = s.currency;
+    $('msg').textContent = s.message;
+    $('note').textContent = noteFor(s.payoutStatus);
+    $('stage').classList.add('open');
+    if (animate) rain();
+  }
+
+  function showGone() {
+    hide($('loading')); hide($('live')); show($('gone'));
+  }
+
+  function rain() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const items = ['🪙', '🧧', '✨', '💰'];
+    for (let i = 0; i < 36; i++) {
+      const c = document.createElement('div');
+      c.className = 'coin';
+      c.textContent = items[i % items.length];
+      c.style.left = Math.random() * 100 + 'vw';
+      c.style.animationDuration = 1.8 + Math.random() * 1.8 + 's';
+      c.style.animationDelay = Math.random() * .8 + 's';
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 5000);
+    }
+  }
+
+  async function init() {
+    let s;
+    try {
+      s = await (await fetch('/api/status', { cache: 'no-store' })).json();
+    } catch {
+      $('loading').textContent = "Couldn't reach the server. Try again in a moment.";
+      return;
+    }
+    if (s.youClaimed) return showResult(s, false);
+    if (s.claimed) return showGone();
+    hide($('loading')); show($('live'));
+    $('from').textContent = s.from;
+  }
+
+  $('packet').addEventListener('click', () => {
+    const stage = $('stage');
+    if (stage.classList.contains('open') || stage.classList.contains('opening')) return;
+    stage.classList.add('opening');
+    setTimeout(() => { stage.classList.add('open'); setTimeout(() => $('email').focus(), 700); }, 550);
+  });
+
+  $('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = $('email').value.trim();
+    const email2 = $('email2').value.trim();
+    $('err').textContent = '';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { $('err').textContent = 'Enter a valid PayPal email.'; return; }
+    if (email.toLowerCase() !== email2.toLowerCase()) { $('err').textContent = "The two emails don't match."; return; }
+
+    $('go').disabled = true; $('go').textContent = 'Claiming…';
+    try {
+      const r = await fetch('/api/claim', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, name: $('name').value.trim() }),
+      });
+      const s = await r.json();
+      if (r.ok) return showResult(s, true);
+      if (r.status === 409) return showGone();
+      $('err').textContent = s.error || 'Something went wrong.';
+    } catch {
+      $('err').textContent = 'Network error. Try again.';
+    }
+    $('go').disabled = false; $('go').textContent = 'Claim 领取';
+  });
+
+  init();
+</script>
+</body>
+</html>
