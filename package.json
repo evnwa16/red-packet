@@ -1,8 +1,8 @@
 {
   "name": "red-packet",
-  "version": "1.0.0",
-  "description": "A one-time Chinese red packet (hongbao) page: the first person to open it gets the money via PayPal.",
-  "main": "server.js",
+  "version": "2.0.0",
+  "private": true,
+  "description": "A Chinese red packet page: tap to open, coins rain down, and the sender gets a phone notification.",
   "scripts": {
     "start": "node server.js"
   },

@@ -1,18 +1,22 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>🧧 A red packet for you</title>
-<meta name="theme-color" content="#7a0d12">
+<title>🧧 新年红包 · A red packet for you</title>
+<meta name="theme-color" content="#6e0a10">
+<meta property="og:title" content="🧧 A red packet for you">
+<meta property="og:description" content="Tap to open your 新年红包">
 <style>
   :root {
     --red: #d7262e;
+    --red-bright: #e8363e;
     --red-dark: #a3141b;
-    --red-deep: #6e0a10;
     --gold: #f5c451;
     --gold-light: #ffe7a3;
-    --gold-dark: #c8901e;
+    --gold-dark: #b37a12;
+    --ease-out: cubic-bezier(.2, .8, .2, 1);
+    --serif: "Songti SC", "STSong", "Noto Serif SC", "SimSun", serif;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
@@ -20,268 +24,316 @@
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
     background: radial-gradient(ellipse at top, #9d1a20 0%, #5a070c 60%, #3a0408 100%);
     color: var(--gold-light);
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    min-height: 100dvh; overflow-x: hidden; padding: 24px;
-    justify-content: safe center;
-    -webkit-tap-highlight-color: transparent;
+    min-height: 100dvh; overflow-x: hidden;
+    display: flex; flex-direction: column; align-items: center; justify-content: safe center;
+    padding: 24px; -webkit-tap-highlight-color: transparent;
   }
   .pattern {
     position: fixed; inset: 0; pointer-events: none; opacity: .07;
     background-image: radial-gradient(circle at 20px 20px, var(--gold) 2px, transparent 3px);
     background-size: 40px 40px;
   }
-  header { text-align: center; margin-bottom: 28px; position: relative; z-index: 1; }
-  header { transition: margin-bottom .6s cubic-bezier(.5,0,.3,1); }
-  main:has(.stage.open) header { margin-bottom: 200px; }
-  header .from { font-size: 15px; opacity: .8; letter-spacing: .04em; }
-  header h1 { font-size: 26px; font-weight: 700; margin-top: 6px; color: var(--gold); }
 
-  /* ---------- envelope ---------- */
-  .stage { position: relative; width: 260px; height: 360px; perspective: 900px; z-index: 1; }
-  .packet {
+  header { text-align: center; margin-bottom: 34px; position: relative; z-index: 1; transition: opacity .4s, transform .4s; }
+  header .zh { font-family: var(--serif); font-size: 17px; letter-spacing: .3em; opacity: .85; }
+  header h1 { font-size: 25px; font-weight: 700; margin-top: 6px; color: var(--gold); }
+  main.opening header { opacity: 0; transform: translateY(-12px); }
+
+  /* ---------------- envelope ---------------- */
+  .stage { position: relative; width: 270px; height: 370px; z-index: 2; animation: bob 2.6s ease-in-out infinite; }
+  .stage.started { animation: none; }
+  .stage.shaking { animation: shake .55s ease-in-out; }
+  @keyframes bob { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-8px) } }
+  @keyframes shake {
+    0%, 100% { transform: rotate(0) } 20% { transform: rotate(-5deg) scale(1.02) } 40% { transform: rotate(5deg) scale(1.03) }
+    60% { transform: rotate(-3deg) scale(1.02) } 80% { transform: rotate(2deg) }
+  }
+
+  .envelope {
+    position: absolute; inset: 0; perspective: 900px; cursor: pointer;
+    border: 0; background: none; color: inherit; font: inherit; padding: 0;
+  }
+  .envelope:focus-visible { outline: 3px solid var(--gold); outline-offset: 8px; border-radius: 20px; }
+  /* After opening, the envelope drops away and fades; the letter (its child) stays. */
+  .envelope.sink { pointer-events: none; }
+  .envelope.sink > :not(.letter) { opacity: 0; transition: opacity .7s ease, transform .9s var(--ease-out); }
+  .envelope.sink > .back, .envelope.sink > .pocket { transform: translateY(150px); }
+
+  .back {
     position: absolute; inset: 0; border-radius: 18px;
-    background: linear-gradient(160deg, var(--red) 0%, var(--red-dark) 100%);
-    box-shadow: 0 24px 60px rgba(0,0,0,.45), inset 0 0 0 2px rgba(245,196,81,.25);
-    cursor: pointer; overflow: visible; transition: transform .25s ease;
-    animation: bob 2.6s ease-in-out infinite;
-    border: none; color: inherit; font: inherit;
+    background: linear-gradient(180deg, #4e070c, #861017);
+    box-shadow: 0 26px 60px rgba(0, 0, 0, .5);
   }
-  .packet:focus-visible { outline: 3px solid var(--gold); outline-offset: 6px; }
-  .packet:active { transform: scale(.97); }
-  @keyframes bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-8px) } }
+  .glow {
+    position: absolute; left: 50%; top: 28%; width: 340px; height: 340px; margin: -170px 0 0 -170px;
+    border-radius: 50%; z-index: 1; pointer-events: none; opacity: 0; transform: scale(.1);
+    background: radial-gradient(circle, rgba(255, 236, 160, .95) 0%, rgba(245, 196, 81, .55) 35%, rgba(245, 196, 81, 0) 70%);
+  }
+  .glow.on { animation: glow 1.6s ease-out forwards; }
+  @keyframes glow { 0% { opacity: 0; transform: scale(.1) } 30% { opacity: 1; transform: scale(1) } 100% { opacity: 0; transform: scale(1.6) } }
+
+  .pocket {
+    position: absolute; left: 0; right: 0; top: 28%; bottom: 0; z-index: 3;
+    border-radius: 6px 6px 18px 18px;
+    background: linear-gradient(165deg, var(--red) 0%, var(--red-dark) 100%);
+    box-shadow: inset 0 0 0 2px rgba(245, 196, 81, .22), 0 -2px 6px rgba(0, 0, 0, .25);
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 34px;
+  }
+  .pocket .fu { font-size: 48px; color: var(--gold); opacity: .35; font-family: var(--serif); }
+  .pocket .hint { font-size: 14px; letter-spacing: .14em; color: var(--gold-light); margin-top: 10px; transition: opacity .3s; }
+  .stage.started .pocket .hint { opacity: 0; }
+
   .flap {
-    position: absolute; left: 0; right: 0; top: 0; height: 46%;
-    background: linear-gradient(180deg, #e3343c, var(--red));
-    border-radius: 18px 18px 50% 50% / 18px 18px 38% 38%;
-    box-shadow: 0 6px 12px rgba(0,0,0,.25);
-    transform-origin: top center; transition: transform .6s cubic-bezier(.5,0,.3,1);
-    z-index: 2;
+    position: absolute; left: 0; right: 0; top: 0; height: 46%; z-index: 4;
+    transform-origin: 50% 0; transform-style: preserve-3d;
+    transition: transform .85s cubic-bezier(.55, 0, .25, 1);
   }
+  .flap.open { transform: rotateX(180deg); }
+  .flap.behind { z-index: 1; }
+  .flap > div {
+    position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    border-radius: 18px 18px 50% 50% / 18px 18px 42% 42%;
+  }
+  .flap .face {
+    background: linear-gradient(180deg, var(--red-bright), #d0242c);
+    box-shadow: 0 8px 14px rgba(0, 0, 0, .3), inset 0 0 0 2px rgba(245, 196, 81, .22);
+  }
+  .flap .inside { background: linear-gradient(0deg, #6c0b11, #93131a); transform: rotateX(180deg); }
+
   .seal {
-    position: absolute; left: 50%; top: 46%; width: 84px; height: 84px; margin: -42px 0 0 -42px;
-    border-radius: 50%; z-index: 3; pointer-events: none;
-    background: radial-gradient(circle at 35% 30%, var(--gold-light), var(--gold) 45%, var(--gold-dark));
-    box-shadow: 0 6px 16px rgba(0,0,0,.35), inset 0 -3px 6px rgba(0,0,0,.2);
+    position: absolute; left: 50%; top: 46%; width: 86px; height: 86px; margin: -43px 0 0 -43px;
+    z-index: 5; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle at 35% 30%, #fff3c0, var(--gold) 45%, var(--gold-dark));
     display: grid; place-items: center;
-    font-size: 40px; font-weight: 800; color: var(--red-dark);
-    font-family: "Songti SC", "STSong", "SimSun", serif;
-    transition: transform .5s ease, opacity .4s ease;
+    font-size: 40px; font-weight: 800; color: var(--red-dark); font-family: var(--serif);
+    animation: pulse 2s ease-out infinite;
   }
-  .packet .hint {
-    position: absolute; bottom: 36px; left: 0; right: 0; text-align: center;
-    font-size: 15px; letter-spacing: .1em; color: var(--gold-light); opacity: .9;
+  @keyframes pulse {
+    0% { box-shadow: 0 6px 16px rgba(0,0,0,.35), inset 0 -3px 6px rgba(0,0,0,.2), 0 0 0 0 rgba(255,220,120,.55) }
+    100% { box-shadow: 0 6px 16px rgba(0,0,0,.35), inset 0 -3px 6px rgba(0,0,0,.2), 0 0 0 22px rgba(255,220,120,0) }
   }
-  .packet .fu {
-    position: absolute; bottom: 70px; left: 0; right: 0; text-align: center;
-    font-size: 44px; color: var(--gold); opacity: .35;
-    font-family: "Songti SC", "STSong", "SimSun", serif;
+  .seal.off { animation: sealOff .7s cubic-bezier(.4, 0, .6, 1) forwards; }
+  @keyframes sealOff {
+    0% { transform: rotateY(0) scale(1); opacity: 1 }
+    45% { transform: rotateY(540deg) scale(1.3); opacity: 1 }
+    100% { transform: rotateY(900deg) translateY(-90px) scale(.2); opacity: 0 }
   }
-  .stage.opening .packet { animation: none; }
-  .stage.opening .seal { transform: rotateY(720deg) scale(1.1); }
-  .stage.open .flap { transform: rotateX(180deg); }
-  .stage.open .seal { opacity: 0; transform: scale(.3); }
-  .stage.open .packet { animation: none; cursor: default; }
-  .stage.open .packet .hint, .stage.open .packet .fu { opacity: 0; transition: opacity .3s; }
 
-  /* ---------- card that rises out ---------- */
-  .card {
-    position: absolute; left: 10px; right: 10px; top: 30px; min-height: 300px;
-    background: #fffaf0; color: #5a0a0e; border-radius: 12px;
-    padding: 22px 20px; z-index: 1; opacity: 0;
-    transform: translateY(40px); transition: transform .6s cubic-bezier(.2,.9,.3,1.2) .35s, opacity .3s ease .35s;
-    display: flex; flex-direction: column; box-shadow: 0 10px 30px rgba(0,0,0,.3);
-    pointer-events: none;
+  /* ---------------- the letter ---------------- */
+  .letter {
+    position: absolute; left: 16px; right: 16px; top: 14px; height: 336px; z-index: 2;
+    border-radius: 12px; background: #fff8ea; color: #5a0a0e;
+    box-shadow: 0 12px 34px rgba(0, 0, 0, .35);
+    transition: transform 1s var(--ease-out), box-shadow 1s;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 26px 22px; text-align: center; overflow: hidden;
   }
-  .stage.open .card { opacity: 1; transform: translateY(-90px); z-index: 4; pointer-events: auto; }
-  .card h2 { font-size: 18px; text-align: center; margin-bottom: 4px; }
-  .card p.sub { font-size: 13px; text-align: center; color: #8a4a4d; margin-bottom: 14px; }
-  .card label { font-size: 12px; font-weight: 600; margin: 8px 0 4px; display: block; color: #7a2a2e; }
-  .card input {
-    width: 100%; padding: 11px 12px; font-size: 16px; border-radius: 8px;
-    border: 1.5px solid #e8c9b8; background: #fff; color: #3a0408;
+  .letter::before {
+    content: ""; position: absolute; inset: 8px; border: 1.5px solid rgba(179, 122, 18, .55); border-radius: 8px; pointer-events: none;
   }
-  .card input:focus { outline: none; border-color: var(--red); }
-  .card button.go {
-    margin-top: 6px; width: 100%; padding: 13px; font-size: 16px; font-weight: 700;
-    border: none; border-radius: 10px; cursor: pointer;
-    background: linear-gradient(180deg, var(--red), var(--red-dark)); color: var(--gold-light);
+  .letter::after {
+    content: "福"; position: absolute; right: -14px; bottom: -34px; font-size: 150px; line-height: 1;
+    color: rgba(215, 38, 46, .06); font-family: var(--serif); pointer-events: none;
   }
-  .card button.go:disabled { opacity: .6; cursor: wait; }
-  .card .err { color: #c0161e; font-size: 13px; min-height: 18px; margin-top: 6px; text-align: center; }
+  .letter.rise { transform: translateY(-175px); }
+  .letter.out { z-index: 6; transform: translateY(-30px) scale(1.06); box-shadow: 0 22px 60px rgba(0, 0, 0, .5), 0 0 60px rgba(245, 196, 81, .35); }
+  .letter .badge {
+    width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--red); color: var(--gold-light); font-size: 22px; font-weight: 800;
+    font-family: var(--serif); margin-bottom: 16px;
+    box-shadow: 0 0 0 3px #fff8ea, 0 0 0 4.5px var(--gold);
+  }
+  .letter .zh { font-family: var(--serif); font-size: 21px; line-height: 1.65; font-weight: 700; color: #8b0f15; letter-spacing: .04em; }
+  .letter .divider { color: var(--gold-dark); margin: 14px 0 12px; font-size: 12px; letter-spacing: .6em; }
+  .letter .en { font-size: 16px; line-height: 1.45; font-weight: 600; }
 
-  .amount { text-align: center; margin: auto 0; }
-  .amount .num { font-size: 54px; font-weight: 800; color: var(--red); line-height: 1; }
-  .amount .cur { font-size: 18px; font-weight: 700; color: var(--red-dark); margin-left: 4px; }
-  .amount .msg { margin-top: 14px; font-size: 16px; }
-  .amount .note { margin-top: 12px; font-size: 12px; color: #8a4a4d; }
-
-  /* ---------- already opened ---------- */
-  .gone { text-align: center; z-index: 1; position: relative; }
-  .gone .empty {
-    width: 200px; height: 270px; margin: 0 auto 24px; border-radius: 16px;
-    background: linear-gradient(160deg, #7c2a2e, #4c1014); opacity: .7;
-    display: grid; place-items: center; font-size: 64px; filter: grayscale(.4);
-    box-shadow: 0 16px 40px rgba(0,0,0,.35);
+  .again {
+    position: relative; z-index: 3; margin-top: 18px; opacity: 0; pointer-events: none;
+    background: none; border: 1px solid rgba(245, 196, 81, .5); color: var(--gold-light);
+    font: inherit; font-size: 14px; padding: 8px 16px; border-radius: 999px; cursor: pointer;
+    transition: opacity .6s ease 1.2s;
   }
-  .gone h2 { color: var(--gold); font-size: 22px; }
-  .gone p { margin-top: 8px; opacity: .8; font-size: 15px; }
+  main.done .again { opacity: .85; pointer-events: auto; }
 
-  .hidden { display: none !important; }
+  /* ---------------- coins ---------------- */
+  #sky { position: fixed; inset: 0; pointer-events: none; z-index: 50; overflow: hidden; }
+  .coin { position: absolute; left: 0; top: 0; will-change: transform; }
+  .coin .spin { width: 100%; height: 100%; animation: flip var(--flip, 1s) linear infinite; }
+  .coin svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .35)); }
+  @keyframes flip { to { transform: rotateY(360deg) } }
 
-  .coin {
-    position: fixed; top: -40px; font-size: 28px; pointer-events: none; z-index: 10;
-    animation: fall linear forwards;
-  }
-  @keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
+  .no-anim, .no-anim * { transition: none !important; animation: none !important; }
 
   @media (prefers-reduced-motion: reduce) {
-    .packet { animation: none; }
-    .flap, .seal, .card { transition-duration: .01s !important; transition-delay: 0s !important; }
+    .stage, .seal { animation: none !important; }
+    .flap, .letter, .envelope { transition-duration: .01s !important; }
   }
 </style>
 </head>
 <body>
 <div class="pattern"></div>
+<div id="sky" aria-hidden="true"></div>
 
-<div id="loading" style="opacity:.7">Loading…</div>
+<!-- One gold cash coin (招財進寶), reused for every falling coin -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="coinGold" cx="35%" cy="30%" r="80%">
+      <stop offset="0" stop-color="#fff4c4"/>
+      <stop offset=".45" stop-color="#f5c451"/>
+      <stop offset="1" stop-color="#a86d0c"/>
+    </radialGradient>
+    <symbol id="coin" viewBox="0 0 100 100">
+      <path fill="url(#coinGold)" fill-rule="evenodd" stroke="#7d5207" stroke-width="2"
+            d="M50 2 A48 48 0 1 0 50.001 2 Z M39 39 H61 V61 H39 Z"/>
+      <circle cx="50" cy="50" r="40" fill="none" stroke="#9a690e" stroke-width="2.5"/>
+      <rect x="34" y="34" width="32" height="32" fill="none" stroke="#9a690e" stroke-width="2.5"/>
+      <g fill="#7d5207" font-size="17" font-weight="700" text-anchor="middle" dominant-baseline="central"
+         font-family="Songti SC, STSong, SimSun, serif">
+        <text x="50" y="21">招</text>
+        <text x="79" y="50">財</text>
+        <text x="50" y="79">進</text>
+        <text x="21" y="50">寶</text>
+      </g>
+    </symbol>
+  </defs>
+</svg>
 
-<!-- Unclaimed -->
-<main id="live" class="hidden">
+<main id="main">
   <header>
-    <div class="from" id="from"></div>
-    <h1>sent you a red packet 🧧</h1>
+    <div class="zh">新年红包</div>
+    <h1>A red packet for you 🧧</h1>
   </header>
+
   <div class="stage" id="stage">
-    <button class="packet" id="packet" aria-label="Open the red packet">
-      <div class="flap"></div>
-      <div class="fu">福</div>
-      <div class="hint">TAP TO OPEN</div>
-    </button>
-    <div class="seal" id="seal" aria-hidden="true">開</div>
-
-    <div class="card" id="card">
-      <!-- claim form -->
-      <form id="form" style="display:flex;flex-direction:column;height:100%" novalidate>
-        <h2>You got it first! 🎉</h2>
-        <p class="sub">Where should we send your lucky money?</p>
-        <label for="name">Your name</label>
-        <input id="name" autocomplete="name" maxlength="60" placeholder="Optional">
-        <label for="email">PayPal email</label>
-        <input id="email" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com">
-        <label for="email2">Confirm PayPal email</label>
-        <input id="email2" type="email" autocomplete="off" inputmode="email" required placeholder="type it again">
-        <div class="err" id="err" role="alert"></div>
-        <button class="go" id="go" type="submit">Claim 领取</button>
-      </form>
-      <!-- result -->
-      <div id="result" class="hidden" style="display:flex;flex-direction:column;height:100%">
-        <h2>恭喜! It's yours</h2>
-        <div class="amount">
-          <span class="num" id="amt"></span><span class="cur" id="cur"></span>
-          <div class="msg" id="msg"></div>
-          <div class="note" id="note"></div>
-        </div>
+    <button class="envelope" id="envelope" aria-label="Open the red packet">
+      <div class="back"></div>
+      <div class="glow" id="glow"></div>
+      <div class="letter" id="letter">
+        <div class="badge">福</div>
+        <p class="zh">祝您和家人新年快乐，身体健康，阖家幸福，万事如意！</p>
+        <div class="divider">✦ ✦ ✦</div>
+        <p class="en">You shall be receiving something very soon!!</p>
       </div>
-    </div>
+      <div class="pocket">
+        <div class="fu">福</div>
+        <div class="hint">TAP TO OPEN</div>
+      </div>
+      <div class="flap" id="flap"><div class="face"></div><div class="inside"></div></div>
+      <div class="seal" id="seal">開</div>
+    </button>
   </div>
-</main>
 
-<!-- Already claimed by someone else -->
-<section id="gone" class="gone hidden">
-  <div class="empty">🧧</div>
-  <h2>This red packet has already been opened</h2>
-  <p>Someone got to it first. Better luck next time!</p>
-</section>
+  <div style="text-align:center"><button class="again" id="again">↻ 再开一次 · Open again</button></div>
+</main>
 
 <script>
   const $ = (id) => document.getElementById(id);
-  const show = (el) => el.classList.remove('hidden');
-  const hide = (el) => el.classList.add('hidden');
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let busy = false;
 
-  function noteFor(status) {
-    if (status === 'sent') return 'Sent to your PayPal. Check your email!';
-    if (status === 'failed') return "Claimed! The transfer hit a snag; the sender has been notified and will sort it out.";
-    if (status === 'sending') return 'Sending to your PayPal…';
-    return 'Claimed! The sender will send it to your PayPal shortly.';
+  // ---------------- coins ----------------
+  function makeCoin(size) {
+    const el = document.createElement('div');
+    el.className = 'coin';
+    el.style.width = el.style.height = size + 'px';
+    el.innerHTML = '<div class="spin"><svg viewBox="0 0 100 100"><use href="#coin"/></svg></div>';
+    el.firstChild.style.setProperty('--flip', (0.7 + Math.random() * 1.3).toFixed(2) + 's');
+    if (Math.random() < .5) el.firstChild.style.animationDirection = 'reverse';
+    $('sky').appendChild(el);
+    return el;
   }
 
-  function showResult(s, animate) {
-    hide($('loading')); hide($('gone')); show($('live'));
-    $('from').textContent = s.from;
-    hide($('form')); show($('result'));
-    $('amt').textContent = s.amount;
-    $('cur').textContent = s.currency;
-    $('msg').textContent = s.message;
-    $('note').textContent = noteFor(s.payoutStatus);
-    $('stage').classList.add('open');
-    if (animate) rain();
-  }
-
-  function showGone() {
-    hide($('loading')); hide($('live')); show($('gone'));
-  }
-
-  function rain() {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const items = ['🪙', '🧧', '✨', '💰'];
-    for (let i = 0; i < 36; i++) {
-      const c = document.createElement('div');
-      c.className = 'coin';
-      c.textContent = items[i % items.length];
-      c.style.left = Math.random() * 100 + 'vw';
-      c.style.animationDuration = 1.8 + Math.random() * 1.8 + 's';
-      c.style.animationDelay = Math.random() * .8 + 's';
-      document.body.appendChild(c);
-      setTimeout(() => c.remove(), 5000);
-    }
-  }
-
-  async function init() {
-    let s;
-    try {
-      s = await (await fetch('/api/status', { cache: 'no-store' })).json();
-    } catch {
-      $('loading').textContent = "Couldn't reach the server. Try again in a moment.";
-      return;
-    }
-    if (s.youClaimed) return showResult(s, false);
-    if (s.claimed) return showGone();
-    hide($('loading')); show($('live'));
-    $('from').textContent = s.from;
-  }
-
-  $('packet').addEventListener('click', () => {
-    const stage = $('stage');
-    if (stage.classList.contains('open') || stage.classList.contains('opening')) return;
-    stage.classList.add('opening');
-    setTimeout(() => { stage.classList.add('open'); setTimeout(() => $('email').focus(), 700); }, 550);
-  });
-
-  $('form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const email = $('email').value.trim();
-    const email2 = $('email2').value.trim();
-    $('err').textContent = '';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { $('err').textContent = 'Enter a valid PayPal email.'; return; }
-    if (email.toLowerCase() !== email2.toLowerCase()) { $('err').textContent = "The two emails don't match."; return; }
-
-    $('go').disabled = true; $('go').textContent = 'Claiming…';
-    try {
-      const r = await fetch('/api/claim', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, name: $('name').value.trim() }),
+  // Coins falling from the top across the whole screen.
+  function rain(count = 130, spread = 4000) {
+    if (reduced) return;
+    const W = innerWidth, H = innerHeight;
+    for (let i = 0; i < count; i++) {
+      const size = 22 + Math.random() * 30;
+      const el = makeCoin(size);
+      const x = Math.random() * (W + 40) - 20;
+      const drift = (Math.random() - .5) * 160;
+      const anim = el.animate([
+        { transform: `translate(${x}px, ${-size - 10}px) rotate(0deg)` },
+        { transform: `translate(${x + drift}px, ${H + size}px) rotate(${(Math.random() - .5) * 720}deg)` },
+      ], {
+        duration: 2200 + Math.random() * 2200,
+        delay: (i / count) * spread + Math.random() * 300,
+        easing: 'cubic-bezier(.35, .1, .7, 1)',
+        fill: 'backwards',
       });
-      const s = await r.json();
-      if (r.ok) return showResult(s, true);
-      if (r.status === 409) return showGone();
-      $('err').textContent = s.error || 'Something went wrong.';
-    } catch {
-      $('err').textContent = 'Network error. Try again.';
+      anim.onfinish = () => el.remove();
     }
-    $('go').disabled = false; $('go').textContent = 'Claim 领取';
-  });
+  }
 
-  init();
+  // Coins bursting up out of the envelope, then falling with gravity.
+  function burst(count = 28) {
+    if (reduced) return;
+    const r = $('stage').getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height * .3;
+    for (let i = 0; i < count; i++) {
+      const size = 24 + Math.random() * 26;
+      const el = makeCoin(size);
+      const dx = (Math.random() - .5) * innerWidth * 1.1;
+      const up = 160 + Math.random() * 260;
+      const sx = cx - size / 2, sy = cy - size / 2;
+      const anim = el.animate([
+        { transform: `translate(${sx}px, ${sy}px) rotate(0deg) scale(.4)`, easing: 'cubic-bezier(.15, .7, .35, 1)' },
+        { transform: `translate(${sx + dx * .45}px, ${sy - up}px) rotate(${Math.random() * 360}deg) scale(1)`, offset: .32, easing: 'cubic-bezier(.55, 0, .9, .55)' },
+        { transform: `translate(${sx + dx}px, ${innerHeight + 60}px) rotate(${Math.random() * 900}deg) scale(1)` },
+      ], { duration: 1700 + Math.random() * 900, delay: Math.random() * 180, fill: 'backwards' });
+      anim.onfinish = () => el.remove();
+    }
+  }
+
+  // ---------------- opening sequence ----------------
+  async function openPacket() {
+    if (busy) return;
+    busy = true;
+
+    // Tell the server (which notifies the sender). Fire-and-forget: the animation never waits on it.
+    fetch('/api/open', { method: 'POST', keepalive: true }).catch(() => {});
+
+    const stage = $('stage');
+    $('main').classList.add('opening');
+    stage.classList.add('started', 'shaking');
+    await sleep(reduced ? 0 : 550);
+    stage.classList.remove('shaking');
+
+    $('seal').classList.add('off');
+    await sleep(reduced ? 0 : 420);
+    $('flap').classList.add('open');
+    setTimeout(() => $('flap').classList.add('behind'), reduced ? 0 : 420);
+    await sleep(reduced ? 0 : 560);
+    $('glow').classList.add('on');
+    burst();
+    $('letter').classList.add('rise');
+    await sleep(reduced ? 0 : 950);
+    $('letter').classList.add('out');
+    $('envelope').classList.add('sink');
+    $('envelope').setAttribute('aria-label', 'Red packet opened');
+    $('main').classList.add('done');
+    rain();
+  }
+
+  // Put everything back to the closed envelope.
+  function reset() {
+    document.body.classList.add('no-anim');
+    $('main').classList.remove('opening', 'done');
+    $('stage').classList.remove('started', 'shaking');
+    $('seal').classList.remove('off');
+    $('flap').classList.remove('open', 'behind');
+    $('glow').classList.remove('on');
+    $('letter').classList.remove('rise', 'out');
+    $('envelope').classList.remove('sink');
+    $('envelope').setAttribute('aria-label', 'Open the red packet');
+    void document.body.offsetWidth;
+    requestAnimationFrame(() => document.body.classList.remove('no-anim'));
+    busy = false;
+  }
+
+  $('envelope').addEventListener('click', openPacket);
+  $('again').addEventListener('click', reset);
 </script>
 </body>
 </html>
